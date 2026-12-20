@@ -2,7 +2,7 @@ from __future__ import annotations
 import os
 import re
 from dataclasses import dataclass
-from typing import Dict, Optional
+from typing import Dict
 from config import AgentConfig, DEFAULT_MODEL, MAX_TOKENS
 
 
@@ -17,11 +17,14 @@ class LLMResponse:
 class LLMClient:
     def __init__(self, config: AgentConfig):
         self.config = config
-        self.offline = config.offline or not (config.api_key or os.getenv("ANTHROPIC_API_KEY"))
+        self.offline = config.offline or not (
+            config.api_key or os.getenv("ANTHROPIC_API_KEY")
+        )
         self._client = None
         if not self.offline:
             try:
                 import anthropic
+
                 self._client = anthropic.Anthropic(
                     api_key=config.api_key or os.getenv("ANTHROPIC_API_KEY")
                 )
@@ -41,7 +44,9 @@ class LLMClient:
         )
         text = "".join(b.text for b in msg.content if hasattr(b, "text"))
         return LLMResponse(
-            text=text, model=model, offline=False,
+            text=text,
+            model=model,
+            offline=False,
             usage={
                 "input_tokens": getattr(msg.usage, "input_tokens", 0),
                 "output_tokens": getattr(msg.usage, "output_tokens", 0),
@@ -51,7 +56,16 @@ class LLMClient:
     def _offline(self, system: str, user: str) -> LLMResponse:
         role = "general"
         s = system.lower()
-        for key in ("scope", "hazard", "policy", "eval", "red", "residual", "incident", "gate"):
+        for key in (
+            "scope",
+            "hazard",
+            "policy",
+            "eval",
+            "red",
+            "residual",
+            "incident",
+            "gate",
+        ):
             if key in s:
                 role = {
                     "eval": "eval_planner",
@@ -118,6 +132,8 @@ class LLMClient:
         }
         text = templates.get(role, templates["general"])
         return LLMResponse(
-            text=text, model="offline-standin", offline=True,
+            text=text,
+            model="offline-standin",
+            offline=True,
             usage={"input_tokens": 0, "output_tokens": len(text.split())},
         )
